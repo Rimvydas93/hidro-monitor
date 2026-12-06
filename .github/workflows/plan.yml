@@ -3,22 +3,19 @@ on:
   workflow_dispatch:
     inputs:
       level:
-        description: Pond level now, m (e.g. 80.062). Empty = price-only plan for tomorrow
-        required: false
+        description: Pond level now, m (e.g. 80.062)
+        required: true
       rate_mm_h:
         description: Level change now, mm/h (60 s value, e.g. 87; negative if falling)
-        required: false
+        required: true
       a_on:
         description: Turbine A running now (1 or 0)
-        required: false
+        required: true
         default: "1"
       b_on:
         description: Turbine B running now (1 or 0)
-        required: false
+        required: true
         default: "0"
-  schedule:
-    - cron: "20 12 * * *"
-    - cron: "20 13 * * *"
 permissions:
   contents: write
 concurrency:
