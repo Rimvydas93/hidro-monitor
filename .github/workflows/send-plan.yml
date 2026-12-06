@@ -1,0 +1,22 @@
+name: Send plan
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: Message text (use \n for a new line)
+        required: true
+concurrency:
+  group: send-plan
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PLAN_TEXT: ${{ inputs.text }}
+        run: |
+          MSG=$(printf '%b' "$PLAN_TEXT")
+          resp=$(curl -s "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=$MSG")
+          if echo "$resp" | grep -q '"ok":true'; then echo sent; else echo "Telegram error"; exit 1; fi
