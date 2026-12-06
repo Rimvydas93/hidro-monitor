@@ -1,0 +1,46 @@
+name: Store prices
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 0 * * *"
+    - cron: "25 12 * * *"
+    - cron: "25 13 * * *"
+    - cron: "25 14 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: store-prices
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch Nord Pool LT prices (today + tomorrow, 15 min)
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse
+          from datetime import datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo
+          TZ = ZoneInfo("Europe/Vilnius")
+          now = datetime.now(TZ); mid = datetime(now.year, now.month, now.day, tzinfo=TZ)
+          s = mid.astimezone(timezone.utc); e = (mid + timedelta(days=2)).astimezone(timezone.utc)
+          url = "https://dashboard.elering.ee/api/nps/price?" + urllib.parse.urlencode({"start": s.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "end": e.strftime("%Y-%m-%dT%H:%M:%S.000Z")})
+          d = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "dasma"}), timeout=30))
+          m = {int(x["timestamp"]): float(x["price"]) for x in d["data"]["lt"]}
+          b = int(s.timestamp()); out = []
+          for i in range(192):
+              v = m.get(b + 900 * i)
+              if v is None: break
+              out.append(v)
+          json.dump({"date": str(mid.date()), "base_utc": b, "prices": out}, open("prices.json", "w"))
+          print(len(out), "slots")
+          PY
+      - name: Save
+        run: |
+          git config user.name "hydro-plan"
+          git config user.email "hydro-plan@users.noreply.github.com"
+          git add prices.json
+          git diff --cached --quiet || (git commit -m "prices" && git pull --rebase -q && git push -q)
