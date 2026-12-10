@@ -1,6 +1,6 @@
 {
- "last_run": "2026-12-10T19:12:33.729059+00:00",
- "last_report": "Price 203.8 \u20ac/MWh (hour avg 200.2) \u00b7 park 0.0 kW \u00b7 0/15 running \u00b7 sun -42\u00b0 \u00b7 0 W/m\u00b2",
+ "last_run": "2026-12-10T20:13:28.891432+00:00",
+ "last_report": "Price 195.2 \u20ac/MWh (hour avg 189.8) \u00b7 park 0.0 kW \u00b7 0/15 running \u00b7 sun -49\u00b0 \u00b7 0 W/m\u00b2",
  "seen": {
   "057617": {
    "t": "10/12/2026 20:36:32 (Europe/Vilnius)",
