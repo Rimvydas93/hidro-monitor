@@ -205,7 +205,8 @@ def summary(events, now, seen=None):
             marks.append(h)
         h -= timedelta(hours=1)
     have = {parse(e["time"]) for e in events}
-    missing = [x for x in marks if x not in have]
+    near = timedelta(minutes=10)  # a reading stamped a few minutes off the hour still counts
+    missing = [x for x in marks if not any(abs(t - x) <= near for t in have)]
     ok = st is not None and not missing and (now - st["time"]) < LATE_AFTER
     head = "🟢 Rakiškės HE: viskas gerai." if ok else "🔴 Rakiškės HE: yra praleistų rodmenų."
     lines = [head, f"Per 24 val. (be paskutinių 3 val.) paskelbta {len(marks) - len(missing)} iš {len(marks)} rodmenų."]
