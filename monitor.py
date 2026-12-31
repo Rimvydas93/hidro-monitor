@@ -7,7 +7,7 @@ check   : red Telegram alert if the latest hourly reading is >= 1 quarter late
 summary : one daily message (green or red) with the last 24 h.
 Env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID. DRY_RUN=1 prints instead of sending.
 """
-import json, os, sys, urllib.parse, urllib.request
+import json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -29,6 +29,8 @@ LOW_MIN = float(os.environ.get("LOWER_MIN", "75.90"))   # lower basin (apatinis 
 LEVEL_MAX_AGE = timedelta(hours=12)                     # ignore readings older than this for level alerts
 STATE = "state.json"
 VILNIUS = ZoneInfo("Europe/Vilnius")
+REMINDER_TEXT = "Pakeisti hidro darbo laika"            # sent once a day
+REMINDER_AT = (15, 55)                                  # Vilnius time
 
 
 def parse(ts):
@@ -222,8 +224,28 @@ def summary(events, now, seen=None):
     return "\n".join(lines)
 
 
+def remind():
+    """Daily reminder. The loop calls this about every 5 min, so a call shortly before
+    the time waits for the exact minute; up to 1 h late it is still sent."""
+    now = datetime.now(VILNIUS)
+    due = now.replace(hour=REMINDER_AT[0], minute=REMINDER_AT[1], second=0, microsecond=0)
+    today = due.date().isoformat()
+    if load_state().get("reminded") == today or not due - timedelta(minutes=6) <= now < due + timedelta(hours=1):
+        return
+    time.sleep(max(0, (due - now).total_seconds()))
+    send(REMINDER_TEXT)
+    state = load_state()
+    state["reminded"] = today
+    save_state(state)
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if mode == "check":
+        try:
+            remind()                    # before fetch, so a meteo.lt outage cannot block it
+        except Exception as e:
+            print("reminder failed:", type(e).__name__)
     now = datetime.now(timezone.utc)
     events = fetch(now)
     st0 = status(events, now)
@@ -237,7 +259,10 @@ def main():
         save_state(state)
     else:
         lvl = state.pop("lvl", {})
+        reminded = state.pop("reminded", None)
         state = check(events, now, state)
+        if reminded:
+            state["reminded"] = reminded
         state["seen"] = seen
         state["lvl"] = level_check(events, now, lvl)
         save_state(state)
